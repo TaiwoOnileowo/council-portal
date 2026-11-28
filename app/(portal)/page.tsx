@@ -11,7 +11,7 @@ export default async function Home() {
   return (
     <>
       <TopBar />
-      <AnnouncementBanner />
+      {/* <AnnouncementBanner /> */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className={walletEnabled ? "lg:col-span-2" : "lg:col-span-3"}>
           <NextRideCard />

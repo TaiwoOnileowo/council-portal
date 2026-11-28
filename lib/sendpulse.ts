@@ -10,7 +10,7 @@ import {
 
 const SP_TOKEN_KEY = "sendpulse:access_token";
 
-async function getAccessToken(): Promise<string> {
+export async function getAccessToken(): Promise<string> {
   const cached = await redis.get<string>(SP_TOKEN_KEY);
   if (cached) return cached;
 

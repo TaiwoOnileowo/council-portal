@@ -14,8 +14,8 @@ export default function AnnouncementBanner() {
         <strong className="text-portal-text font-semibold">
           TTG Transport, Booking Open:
         </strong>{" "}
-        Rides for the TTG departure are now available. Book
-        early to secure your preferred vendor.
+        Rides for the TTG departure are now available. Book early to secure your
+        preferred vendor.
       </p>
       {/* Resumption Transport, Booking Open: Rides for the 2025/2026 Omega semester departure are now available. Book early to secure your preferred vendor. */}
       <button
