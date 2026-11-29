@@ -1,11 +1,17 @@
 import type {
+  Bank,
   InitiateChargeInput,
   InitiateChargeResult,
+  ResolveAccountResult,
   SubaccountBankDetails,
 } from "./types";
 import { logger } from "@/lib/logger";
+import { cacheGet, cacheSet } from "@/lib/cache";
 
 const LOG_TAG = "[flutterwave]";
+
+const BANKS_CACHE_KEY = "flutterwave:banks:NG";
+const BANKS_TTL = 60 * 60 * 24 * 7;
 
 async function initiateCharge({
   reference,
@@ -169,4 +175,73 @@ async function updateSubaccount(
   }
 }
 
-export const flutterwaveService = { initiateCharge, createSubaccount, updateSubaccount };
+async function listBanks(): Promise<Bank[] | null> {
+  const secret = process.env.FLW_SECRET_KEY;
+  if (!secret) return null;
+
+  const cached = await cacheGet<Bank[]>(BANKS_CACHE_KEY);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch("https://api.flutterwave.com/v3/banks/NG", {
+      headers: { Authorization: `Bearer ${secret}` },
+    });
+    const json = await res.json();
+    if (json.status !== "success" || !Array.isArray(json.data)) {
+      logger.error(LOG_TAG, "banks fetch failed", {
+        status: res.status,
+        message: json.message,
+      });
+      return null;
+    }
+
+    const banks: Bank[] = json.data.map(
+      (b: { name: string; code: string }) => ({ name: b.name, code: b.code }),
+    );
+    await cacheSet(BANKS_CACHE_KEY, banks, BANKS_TTL);
+    return banks;
+  } catch (err) {
+    logger.error(LOG_TAG, "banks fetch threw", { err });
+    return null;
+  }
+}
+
+async function resolveAccount(
+  accountNumber: string,
+  bankCode: string,
+): Promise<ResolveAccountResult> {
+  const secret = process.env.FLW_SECRET_KEY;
+  if (!secret) return { error: "Payment service is not configured." };
+
+  try {
+    const res = await fetch("https://api.flutterwave.com/v3/accounts/resolve", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ account_number: accountNumber, account_bank: bankCode }),
+    });
+    const json = await res.json();
+    if (json.status !== "success") {
+      return {
+        error: json.message ?? "Could not verify account. Please check the details.",
+      };
+    }
+    return {
+      accountNumber: json.data.account_number,
+      accountName: json.data.account_name,
+    };
+  } catch (err) {
+    logger.error(LOG_TAG, "account resolve threw", { bankCode, err });
+    return { error: "Verification failed. Please try again." };
+  }
+}
+
+export const flutterwaveService = {
+  initiateCharge,
+  listBanks,
+  resolveAccount,
+  createSubaccount,
+  updateSubaccount,
+};

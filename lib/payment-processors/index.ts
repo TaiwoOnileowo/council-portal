@@ -11,4 +11,6 @@ export type {
   PaymentProcessor,
   InitiateChargeInput,
   InitiateChargeResult,
+  Bank,
+  ResolveAccountResult,
 } from "./types";

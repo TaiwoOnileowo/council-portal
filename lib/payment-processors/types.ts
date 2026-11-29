@@ -23,8 +23,19 @@ export type InitiateChargeResult =
   | { authorizationUrl: string }
   | { error: string };
 
+export type Bank = { code: string; name: string };
+
+export type ResolveAccountResult =
+  | { accountNumber: string; accountName: string }
+  | { error: string };
+
 export interface PaymentProcessor {
   initiateCharge(input: InitiateChargeInput): Promise<InitiateChargeResult>;
+  listBanks(): Promise<Bank[] | null>;
+  resolveAccount(
+    accountNumber: string,
+    bankCode: string,
+  ): Promise<ResolveAccountResult>;
 }
 
 export type SubaccountBankDetails = {

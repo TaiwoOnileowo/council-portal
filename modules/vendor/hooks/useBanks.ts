@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getBanks } from "@/lib/actions/bank.action";
-import type { Bank } from "@/lib/actions/bank.action";
+import type { Bank } from "@/lib/payment-processors";
 import { queryKeys } from "@/lib/query-keys";
 import { STALE } from "@/lib/query-config";
 

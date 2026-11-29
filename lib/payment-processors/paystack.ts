@@ -1,6 +1,8 @@
 import type {
+  Bank,
   InitiateChargeInput,
   InitiateChargeResult,
+  ResolveAccountResult,
   SubaccountBankDetails,
 } from "./types";
 import { logger } from "@/lib/logger";
@@ -8,8 +10,6 @@ import { cacheGet, cacheSet } from "@/lib/cache";
 import { similarityPercent } from "@/lib/utils";
 
 const LOG_TAG = "[paystack]";
-
-type PaystackBank = { name: string; code: string };
 
 const BANKS_CACHE_KEY = "paystack:banks:NG";
 const BANKS_TTL = 60 * 60 * 24 * 7; // 7 days — bank lists rarely change
@@ -31,11 +31,11 @@ function normalizeBankName(name: string): string {
 // the wrong place, not just a cosmetic mismatch.
 const FUZZY_MATCH_THRESHOLD = 85;
 
-async function fetchBanks(): Promise<PaystackBank[] | null> {
+async function listBanks(): Promise<Bank[] | null> {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) return null;
 
-  const cached = await cacheGet<PaystackBank[]>(BANKS_CACHE_KEY);
+  const cached = await cacheGet<Bank[]>(BANKS_CACHE_KEY);
   if (cached) return cached;
 
   try {
@@ -49,7 +49,7 @@ async function fetchBanks(): Promise<PaystackBank[] | null> {
       return null;
     }
 
-    const banks: PaystackBank[] = json.data.map(
+    const banks: Bank[] = json.data.map(
       (b: { name: string; code: string }) => ({ name: b.name, code: b.code }),
     );
     await cacheSet(BANKS_CACHE_KEY, banks, BANKS_TTL);
@@ -61,7 +61,7 @@ async function fetchBanks(): Promise<PaystackBank[] | null> {
 }
 
 async function resolveBankCode(bankName: string): Promise<string | null> {
-  const banks = await fetchBanks();
+  const banks = await listBanks();
   if (!banks) return null;
 
   const target = normalizeBankName(bankName);
@@ -231,4 +231,41 @@ async function updateSubaccount(
   }
 }
 
-export const paystackService = { initiateCharge, createSubaccount, updateSubaccount };
+async function resolveAccount(
+  accountNumber: string,
+  bankCode: string,
+): Promise<ResolveAccountResult> {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) return { error: "Payment service is not configured." };
+
+  try {
+    const params = new URLSearchParams({
+      account_number: accountNumber,
+      bank_code: bankCode,
+    });
+    const res = await fetch(`https://api.paystack.co/bank/resolve?${params}`, {
+      headers: { Authorization: `Bearer ${secret}` },
+    });
+    const json = await res.json();
+    if (!json.status) {
+      return {
+        error: json.message ?? "Could not verify account. Please check the details.",
+      };
+    }
+    return {
+      accountNumber: json.data.account_number,
+      accountName: json.data.account_name,
+    };
+  } catch (err) {
+    logger.error(LOG_TAG, "account resolve threw", { bankCode, err });
+    return { error: "Verification failed. Please try again." };
+  }
+}
+
+export const paystackService = {
+  initiateCharge,
+  listBanks,
+  resolveAccount,
+  createSubaccount,
+  updateSubaccount,
+};
