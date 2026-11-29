@@ -3,13 +3,15 @@ import type { Prisma } from "@/generated/prisma/client";
 import { paystackService } from "@/lib/payment-processors/paystack";
 import { flutterwaveService } from "@/lib/payment-processors/flutterwave";
 import type { SubaccountBankDetails } from "@/lib/payment-processors/types";
+import { getSetting } from "@/lib/settings";
 
-// Self-healing: creates a subaccount for a processor the vendor doesn't have
-// one on yet, or updates the existing one to match current bank details
-// otherwise — safe to call any time bank details are saved. Best-effort and
-// independent per processor: one failing (logged + alerted via `logger`,
-// inside each processor's own create/update function) never blocks the
-// other or the vendor's profile save.
+// Self-healing: creates a subaccount on the active processor if the vendor
+// doesn't have one there yet, or updates it to match current bank details
+// otherwise — safe to call any time bank details are saved. Best-effort: a
+// failure is logged + alerted inside the processor's own create/update
+// function and never blocks the vendor's profile save. Switching processors
+// needs a run of the backfill route to give existing vendors a subaccount
+// on the new one.
 export async function syncVendorSubaccounts(vendorId: string): Promise<void> {
   const vendor = await db.vendor_profile.findUnique({
     where: { user_id: vendorId },
@@ -35,22 +37,22 @@ export async function syncVendorSubaccounts(vendorId: string): Promise<void> {
     businessEmail: vendor.user.email,
   };
 
-  const [paystackCode, flutterwaveId] = await Promise.all([
-    vendor.paystack_subaccount_code
-      ? paystackService
-          .updateSubaccount(vendor.paystack_subaccount_code, bank)
-          .then(() => undefined)
-      : paystackService.createSubaccount(bank),
-    vendor.flutterwave_subaccount_id
-      ? flutterwaveService
-          .updateSubaccount(vendor.flutterwave_subaccount_id, bank)
-          .then(() => undefined)
-      : flutterwaveService.createSubaccount(bank),
-  ]);
-
+  const { activeProcessor } = await getSetting("payment_config");
   const data: Prisma.vendor_profileUpdateInput = {};
-  if (paystackCode) data.paystack_subaccount_code = paystackCode;
-  if (flutterwaveId) data.flutterwave_subaccount_id = flutterwaveId;
+
+  if (activeProcessor === "paystack") {
+    if (vendor.paystack_subaccount_code) {
+      await paystackService.updateSubaccount(vendor.paystack_subaccount_code, bank);
+    } else {
+      const code = await paystackService.createSubaccount(bank);
+      if (code) data.paystack_subaccount_code = code;
+    }
+  } else if (vendor.flutterwave_subaccount_id) {
+    await flutterwaveService.updateSubaccount(vendor.flutterwave_subaccount_id, bank);
+  } else {
+    const id = await flutterwaveService.createSubaccount(bank);
+    if (id) data.flutterwave_subaccount_id = id;
+  }
 
   if (Object.keys(data).length > 0) {
     await db.vendor_profile.update({ where: { user_id: vendorId }, data });

@@ -3,6 +3,7 @@ import { timingSafeEqual } from "crypto";
 import { db } from "@/lib/db";
 import { syncVendorSubaccounts } from "@/lib/vendor-subaccounts";
 import { logger } from "@/lib/logger";
+import { getSetting } from "@/lib/settings";
 
 function isAuthorized(req: NextRequest): boolean {
   const secret = process.env.INTERNAL_API_KEY;
@@ -31,21 +32,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const { activeProcessor } = await getSetting("payment_config");
+  const missingOnActive =
+    activeProcessor === "paystack"
+      ? { paystack_subaccount_code: null }
+      : { flutterwave_subaccount_id: null };
+
   const vendors = await db.vendor_profile.findMany({
     where: {
       bank_code: { not: null },
       account_number: { not: null },
-      OR: [
-        { paystack_subaccount_code: null },
-        { flutterwave_subaccount_id: null },
-      ],
+      ...missingOnActive,
     },
     select: { user_id: true },
   });
 
-  // Sequential on purpose — this hits Paystack and Flutterwave per vendor
-  // (each already parallelized internally by syncVendorSubaccounts); no
-  // reason to burst a whole vendor list's worth of external calls at once.
+  // Sequential on purpose — no reason to burst a whole vendor list's worth
+  // of external processor calls at once.
   for (const vendor of vendors) {
     await syncVendorSubaccounts(vendor.user_id);
   }
@@ -53,10 +56,7 @@ export async function POST(req: NextRequest) {
   const stillMissing = await db.vendor_profile.findMany({
     where: {
       user_id: { in: vendors.map((v) => v.user_id) },
-      OR: [
-        { paystack_subaccount_code: null },
-        { flutterwave_subaccount_id: null },
-      ],
+      ...missingOnActive,
     },
     select: {
       user_id: true,

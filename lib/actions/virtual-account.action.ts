@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { isWalletEnabled } from "@/lib/payment-config";
 
 export type VirtualAccountDetails = {
   accountNumber: string;
@@ -14,6 +15,8 @@ export async function getOrCreateVirtualAccount(): Promise<
 > {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "Unauthorized" };
+  if (!(await isWalletEnabled()))
+    return { ok: false, error: "Wallet funding is currently unavailable." };
 
   const isVendor = session.user.role === "VENDOR";
   const ownerId = session.user.id;
