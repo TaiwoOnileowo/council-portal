@@ -334,12 +334,12 @@ export default function SignUpForm() {
         <form onSubmit={onSubmit} className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-portal-text mb-1.5">
-              Matric number<span className="text-portal-accent">*</span>
+              Matric / Reg number<span className="text-portal-accent">*</span>
             </label>
             <input
               type="text"
               {...register("matricNumber")}
-              placeholder="23CG03000"
+              placeholder="22CK031256 or 2600113"
               className={inputClass(errors.matricNumber?.message)}
             />
             {errors.matricNumber && (

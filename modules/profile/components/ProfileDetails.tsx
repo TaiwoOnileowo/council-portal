@@ -210,7 +210,7 @@ export default function ProfileDetails({ profile }: Props) {
           <>
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wide text-portal-muted mb-1.5">
-                Matric Number
+                Matric / Reg Number
               </label>
               {editing ? (
                 <>

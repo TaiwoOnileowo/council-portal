@@ -4,6 +4,15 @@ import { STUDENT_EMAIL_DOMAIN, LEVELS } from "@/modules/auth/auth.constant";
 export { LEVELS };
 export type { LevelValue } from "@/modules/auth/auth.constant";
 
+const matricNumberSchema = z
+  .string({ error: "Matric or registration number is required" })
+  .trim()
+  .min(1, "Matric or registration number is required");
+
+const phoneSchema = z
+  .string({ error: "Phone number is required" })
+  .regex(/^\d{11}$/, "Phone number must be exactly 11 digits");
+
 export const credentialsSchema = z.object({
   email: z.string().email("Please enter a valid email"),
   password: z.string().min(1, "Password is required"),
@@ -18,8 +27,8 @@ export const signUpBaseSchema = z.object({
     .refine((v) => v.endsWith(STUDENT_EMAIL_DOMAIN), {
       message: `Only ${STUDENT_EMAIL_DOMAIN} email addresses are allowed`,
     }),
-  phone: z.string().regex(/^\d{11}$/, "Phone number must be exactly 11 digits"),
-  matricNumber: z.string().min(10, "Enter a valid matric number"),
+  phone: phoneSchema,
+  matricNumber: matricNumberSchema,
   department: z.string().min(3, "Department is required"),
   level: z.enum(["100", "200", "300", "400", "500"], {
     error: "Please select your level",
@@ -42,8 +51,8 @@ export const updateStudentProfileSchema = z.object({
     .refine((v) => v.endsWith(STUDENT_EMAIL_DOMAIN), {
       message: `Only ${STUDENT_EMAIL_DOMAIN} email addresses are allowed`,
     }),
-  phone: z.string().regex(/^\d{11}$/, "Phone number must be exactly 11 digits"),
-  matricNumber: z.string().min(10, "Enter a valid matric number"),
+  phone: phoneSchema,
+  matricNumber: matricNumberSchema,
   department: z.string().min(2, "Department is required"),
   level: z.enum(["100", "200", "300", "400", "500"], {
     error: "Please select your level",
