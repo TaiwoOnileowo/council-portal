@@ -34,3 +34,14 @@ export function formatRangeLabel(range: DateRange): string {
   const right = format(to, "MMM d, yyyy");
   return `${left} – ${right}`;
 }
+
+export function rangeFromParams(params: {
+  from?: string | string[];
+  to?: string | string[];
+}): DateRange {
+  const valid = (v?: string | string[]): v is string =>
+    typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  return valid(params.from) && valid(params.to)
+    ? { from: params.from, to: params.to }
+    : defaultRange();
+}

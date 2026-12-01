@@ -89,11 +89,6 @@ export const SIDEBAR_CONFIG: Record<
           },
         ],
       },
-
-      {
-        label: "Finance",
-        items: [{ label: "Earnings", icon: Wallet, href: "/admin/wallet" }],
-      },
     ],
   },
 };
