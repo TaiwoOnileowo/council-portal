@@ -59,7 +59,7 @@ model user {
   first_name      String
   last_name       String
   email           String           @unique
-  phone           String           @unique
+  phone           String
   password_hash   String?
   role            Role             @default(STUDENT)
   image           String?
@@ -72,6 +72,8 @@ model user {
   bookings        booking[] // as passenger
   virtual_account virtual_account?
   payments        payment[] // inbound processor charge attempts
+
+  @@unique([phone, role])
 }
 
 model app_setting {

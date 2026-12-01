@@ -17,7 +17,7 @@ const APPLY = process.argv.includes("--apply");
 
 const VENDOR = {
   email: "akindavidx7@gmail.com",
-  phone: "",
+  phone: "09150706256",
   firstName: "RP",
   lastName: "Transit",
   businessName: "RP Transit",
@@ -61,7 +61,7 @@ async function main() {
     where: {
       OR: [
         { email: { equals: VENDOR.email, mode: "insensitive" } },
-        { phone: VENDOR.phone },
+        { phone: VENDOR.phone, role: "VENDOR" },
       ],
     },
     select: { email: true, phone: true },

@@ -137,7 +137,9 @@ export async function signUpUser({
     };
   }
 
-  const existingPhone = await db.user.findUnique({ where: { phone } });
+  const existingPhone = await db.user.findFirst({
+    where: { phone, role: "STUDENT" },
+  });
   if (existingPhone) {
     return {
       error: "This phone number is already registered",

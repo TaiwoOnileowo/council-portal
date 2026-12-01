@@ -49,7 +49,7 @@ export async function signUpVendor(input: {
 
   const [existingEmail, existingPhone] = await Promise.all([
     db.user.findUnique({ where: { email: input.email } }),
-    db.user.findUnique({ where: { phone: input.phone } }),
+    db.user.findFirst({ where: { phone: input.phone, role: "VENDOR" } }),
   ]);
   if (existingEmail) {
     return { error: "An account with this email already exists." };
