@@ -1,10 +1,11 @@
 /**
- * Creates the Salt and Truth Travels vendor account with its price list,
- * departures and bank details, then sets up its payout subaccount.
- * Prints a generated password on --apply to hand to the vendor.
+ * Creates a transport vendor account with its price list, departures and
+ * bank details, then sets up its payout subaccount. Edit VENDOR, ROUTES and
+ * DEPARTURES for each new vendor. Prints a generated password on --apply to
+ * hand to the vendor.
  *
- *   npx tsx scripts/onboard-salt-and-truth.ts          # dry run
- *   npx tsx scripts/onboard-salt-and-truth.ts --apply  # write changes
+ *   npx tsx scripts/onboard-vendor.ts          # dry run
+ *   npx tsx scripts/onboard-vendor.ts --apply  # write changes
  */
 import "dotenv/config";
 import { randomInt } from "crypto";
@@ -15,32 +16,26 @@ import { syncVendorSubaccounts } from "@/lib/vendor-subaccounts";
 const APPLY = process.argv.includes("--apply");
 
 const VENDOR = {
-  email: "saltandtruthtravels@gmail.com",
-  phone: "08148920222",
-  firstName: "Salt and Truth",
-  lastName: "Travels",
-  businessName: "Salt and Truth Travels",
-  tagline: "Safe Journeys | Great Experiences",
-  description:
-    "Salt and Truth Travels provides direct pick-up right from campus, and drop-offs at key, accessible bus stops across Lagos - including Ikeja Bus Stop, Ogba, Maryland, Charly Boy, and Gbagada.",
+  email: "akindavidx7@gmail.com",
+  phone: "",
+  firstName: "RP",
+  lastName: "Transit",
+  businessName: "RP Transit",
+  tagline: "A better way to travel",
+  description: "We help students move from school to the airport.",
+  instagram: "https://www.instagram.com/rp_transit",
   bank: {
-    bank_code: "058",
-    bank_name: "Guaranty Trust Bank",
-    account_number: "3003211993",
-    account_name: "SALT And TRUTH TRAVELS AND TOURISM",
+    bank_code: "050",
+    bank_name: "Ecobank Nigeria",
+    account_number: "3261230644",
+    account_name: "AKINOSHO OMOBOLANLE OLUFUNMILAYO",
   },
 };
 
-const PRICE_LIST_NAME = "Covenant University → Lagos";
+const PRICE_LIST_NAME = "Covenant University → Airport";
 
-const ROUTES = [
-  { name: "Ikeja / Ogba", price: 24000, stops: ["Ikeja Bus Stop", "Ogba (Elevation Church)"] },
-  {
-    name: "Maryland / Charly Boy",
-    price: 28000,
-    stops: ["Maryland (Elevation Church Bus Stop)", "Charly Boy"],
-  },
-  { name: "Gbagada", price: 30000, stops: [] },
+const ROUTES: { name: string; price: number; stops: string[] }[] = [
+  { name: "Airport", price: 23000, stops: [] },
 ];
 
 const DEPARTURES = [
@@ -57,6 +52,10 @@ function generatePassword(): string {
 
 async function main() {
   console.log(APPLY ? "APPLYING CHANGES" : "DRY RUN — pass --apply to write");
+  if (!/^\d{11}$/.test(VENDOR.phone)) {
+    console.log("✗ VENDOR.phone must be an 11-digit number");
+    return;
+  }
 
   const clash = await db.user.findFirst({
     where: {
@@ -98,6 +97,7 @@ async function main() {
           business_name: VENDOR.businessName,
           tagline: VENDOR.tagline,
           description: VENDOR.description,
+          instagram: VENDOR.instagram || null,
           is_active: true,
           ...VENDOR.bank,
           price_lists: {

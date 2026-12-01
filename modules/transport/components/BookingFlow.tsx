@@ -11,6 +11,7 @@ import type {
 } from "@/lib/actions/transport.action";
 import { formatAmount, formatBalance } from "@/lib/format";
 import { reportClientError } from "@/lib/client-log";
+import { isStaleDeployError } from "@/lib/stale-deploy";
 import { readLocalDraft, writeLocalDraft } from "@/hooks/useLocalStorageDraft";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { nairaToKobo } from "@/lib/money";
@@ -277,18 +278,23 @@ export default function BookingFlow({
   }
 
   const checkoutMutation = useMutation({
-    mutationFn: (values: PassengerValues) =>
-      startBookingCheckout(bookingIntent(values)),
-    onSuccess: (result, values) => {
+    mutationFn: (values: PassengerValues) => {
+      savePassengerDraft(values);
+      return startBookingCheckout(bookingIntent(values));
+    },
+    onSuccess: (result) => {
       if ("error" in result) {
         setSubmitError(result.error);
         setIsProcessing(false);
         return;
       }
-      savePassengerDraft(values);
       window.location.href = result.authorizationUrl;
     },
     onError: (error) => {
+      if (isStaleDeployError(error)) {
+        setSubmitError("The portal was just updated. Refreshing so you can continue…");
+        return;
+      }
       reportClientError(
         "[booking-checkout]",
         "startBookingCheckout mutation failed",
