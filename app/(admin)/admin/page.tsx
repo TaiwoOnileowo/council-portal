@@ -25,9 +25,9 @@ export default async function AdminDashboardPage({
       sub: `${formatAmount(o.gross)} in fares`,
     },
     {
-      label: "Platform revenue",
-      value: formatAmount(o.revenue),
-      sub: "commission + service fees",
+      label: "Commission earned",
+      value: formatAmount(o.commission),
+      sub: `vendor fees, ${formatRangeLabel(range)}`,
     },
     {
       label: "New students",

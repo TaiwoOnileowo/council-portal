@@ -108,7 +108,7 @@ export type UpcomingTrip = {
 export type AdminOverview = {
   bookings: number;
   gross: number;
-  revenue: number;
+  commission: number;
   newStudents: number;
   totalStudents: number;
   liveVendors: number;
@@ -127,7 +127,7 @@ export async function getAdminOverview(range: DateRange): Promise<AdminOverview>
       db.booking.aggregate({
         where: { status: "CONFIRMED", created_at: createdAt },
         _count: { _all: true },
-        _sum: { fare: true, commission: true, service_fee: true },
+        _sum: { fare: true, commission: true },
       }),
       db.user.count({ where: { role: "STUDENT", created_at: createdAt } }),
       db.user.count({ where: { role: "STUDENT" } }),
@@ -153,7 +153,7 @@ export async function getAdminOverview(range: DateRange): Promise<AdminOverview>
   return {
     bookings: bookingAgg._count._all,
     gross: bookingAgg._sum.fare ?? 0,
-    revenue: (bookingAgg._sum.commission ?? 0) + (bookingAgg._sum.service_fee ?? 0),
+    commission: bookingAgg._sum.commission ?? 0,
     newStudents,
     totalStudents,
     liveVendors: vendors.filter((v) => v.isActive).length,
