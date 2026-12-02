@@ -135,7 +135,7 @@ export default function IncomingBookings({ vendorId }: { vendorId?: string }) {
                 setRoute(e.target.value);
                 setPage(0);
               }}
-              className="w-full sm:w-auto appearance-none bg-portal-surface border border-portal-border rounded-lg text-[12px] text-portal-text pl-3 pr-7 py-1.5 cursor-pointer focus:outline-none focus:border-portal-accent"
+              className="w-full sm:w-auto sm:max-w-[220px] truncate appearance-none bg-portal-surface border border-portal-border rounded-lg text-[12px] text-portal-text pl-3 pr-7 py-1.5 cursor-pointer focus:outline-none focus:border-portal-accent"
             >
               <option value="all">All routes ({allCount})</option>
               {routes.map((r) => (
@@ -155,7 +155,7 @@ export default function IncomingBookings({ vendorId }: { vendorId?: string }) {
                   setFilterVendorId(e.target.value);
                   setPage(0);
                 }}
-                className="w-full sm:w-auto appearance-none bg-portal-surface border border-portal-border rounded-lg text-[12px] text-portal-text pl-3 pr-7 py-1.5 cursor-pointer focus:outline-none focus:border-portal-accent"
+                className="w-full sm:w-auto sm:max-w-[220px] truncate appearance-none bg-portal-surface border border-portal-border rounded-lg text-[12px] text-portal-text pl-3 pr-7 py-1.5 cursor-pointer focus:outline-none focus:border-portal-accent"
               >
                 <option value="">All vendors</option>
                 {allVendors.map((v) => (
